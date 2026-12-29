@@ -168,9 +168,15 @@ export function recordSlug(record) {
   return record.slug ?? `${record.number}-${record.date.replace(/\./g, "")}`;
 }
 
-/** Same number and date in the same район. A row without a район matches any. */
+/** The район of a record. When the column is empty, the issuer often names it: Главен архитект на СО - р-н "Младост". */
+function districtOf(record) {
+  return record.region || record.issuer?.match(/р-н\s*[„"“]([^"“”]+)["“”]/)?.[1] || "";
+}
+
+/** Same number and date in the same район. A row without a known район matches any. */
 function isSameDocument(a, b) {
-  return !a.region || !b.region || a.region === b.region;
+  const [first, second] = [districtOf(a), districtOf(b)];
+  return !first || !second || first === second;
 }
 
 /**

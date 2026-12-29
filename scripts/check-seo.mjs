@@ -62,7 +62,7 @@ for (const slug of [...districtLinks].map((h) => h.split('/')[2])) {
 // Current modification dates of the core guides: update them together with the articles' updatedDate.
 const coreGuides = {
   'kakvo-e-akt-16': '2026-11-25',
-  'proverka-akt-16-online': '2026-11-25',
+  'proverka-akt-16-online': '2026-12-29',
   'razreshenie-za-stroezh': '2026-10-16',
   'etapi-na-stroitelstvo-akt-14-15-16': '2026-11-25',
 };

@@ -10,9 +10,9 @@ const act16 = getRegister("act16");
 const permits = getRegister("permits");
 const updated = new Date(act16.lastUpdated);
 const files = [
-  { name: "Акт 16 — удостоверения за въвеждане в експлоатация", href: "/downloads/act16.csv", format: "CSV", count: act16.total, since: "2023" },
+  { name: "Акт 16 — удостоверения за въвеждане в експлоатация", href: "/downloads/act16.csv", format: "CSV", count: act16.total, since: "2021" },
   { name: "Разрешения за строеж", href: "/downloads/permits.csv", format: "CSV", count: permits.total, since: "2021" },
-  { name: "Акт 16 — JSON (за приложения)", href: "/api/act16.json", format: "JSON", count: act16.total, since: "2023" },
+  { name: "Акт 16 — JSON (за приложения)", href: "/api/act16.json", format: "JSON", count: act16.total, since: "2021" },
   { name: "Разрешения за строеж — JSON", href: "/api/permits.json", format: "JSON", count: permits.total, since: "2021" },
 ];
 const datasets = [act16, permits].map((reg) => ({
@@ -26,7 +26,7 @@ const datasets = [act16, permits].map((reg) => ({
   creator: { "@type": "Organization", name: "Акт 16 Тракер", url: "https://akt16.org/" },
   isBasedOn: "https://nag.sofia.bg/",
   spatialCoverage: { "@type": "Place", name: "Столична община, България" },
-  temporalCoverage: `${reg.id === "act16" ? "2023" : "2021"}/..`,
+  temporalCoverage: "2021-08/..",
   dateModified: reg.lastUpdated,
   distribution: [
     { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: `https://akt16.org/downloads/${reg.id}.csv` },

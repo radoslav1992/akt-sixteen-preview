@@ -206,6 +206,16 @@ describe("change log for email alerts", () => {
 describe("permits with the same number and date", () => {
   const doc = (region, extra = {}) => ({ number: "14", date: "03.12.2026", region, object: region, ...extra });
 
+  it("reads the район from the issuer when the register leaves it empty", async () => {
+    const { mergeRecords } = await import("../scripts/scrape.mjs");
+    const row = (region, issuer) => ({ number: "2", date: "31.03.2022", region, issuer });
+    const first = row("Искър", 'Главен инженер на СО - р-н "Искър"');
+    const other = row("", 'Главен архитект на СО - р-н "Младост"');
+    expect(mergeRecords([], [first, other]).added.map((r) => r.slug)).toEqual([undefined, "2-31032022-2"]);
+    expect(mergeRecords([other], [row("Младост", other.issuer)]).added).toEqual([]);
+    expect(mergeRecords([first], [row("", "Главен архитект на Столична община")]).added).toEqual([]);
+  });
+
   it("keeps the permits of different районs and gives the later one its own address", async () => {
     const { mergeRecords, recordSlug } = await import("../scripts/scrape.mjs");
     const { merged, added } = mergeRecords([doc("Изгрев")], [doc("Люлин"), doc("Изгрев"), doc("Младост")]);

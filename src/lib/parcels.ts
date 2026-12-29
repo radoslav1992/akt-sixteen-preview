@@ -68,11 +68,18 @@ export interface PipelineMatch {
 
 let matches: PipelineMatch[] | null = null;
 
-/** For each Акт 16 record, the latest earlier permit on the same parcel. */
+/**
+ * Durations count certificates from this date on. The permits start in August 2021, so an earlier certificate
+ * can only match a permit that is a few months old, which would make construction look much faster than it is.
+ */
+export const DURATIONS_FROM = "01.04.2023";
+
+/** For each Акт 16 record since DURATIONS_FROM, the latest earlier permit on the same parcel. */
 export function pipelineMatches(): PipelineMatch[] {
   if (matches) return matches;
   matches = [];
   for (const certificate of getRecords("act16")) {
+    if (dateKey(certificate.date) < dateKey(DURATIONS_FROM)) continue;
     let best: Record | null = null;
     for (const id of extractCadastreIds(certificate.scope)) {
       for (const doc of getParcelIndex().get(id) ?? []) {

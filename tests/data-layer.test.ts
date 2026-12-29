@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseCompany, splitParties, getListedCompanies, companiesInRecord } from "../src/lib/companies";
 import { getNeighborhoods, getListedNeighborhoods, neighborhoodOf } from "../src/lib/places";
 import { classify } from "../src/lib/classify";
-import { pipelineMatches, durationStats, parcelHistory } from "../src/lib/parcels";
+import { pipelineMatches, durationStats, parcelHistory, DURATIONS_FROM } from "../src/lib/parcels";
 import { extractCadastreIds, getRecords } from "../src/lib/data";
 
 describe("company parsing", () => {
@@ -63,6 +63,9 @@ describe("parcels", () => {
     const stats = durationStats(pipelineMatches());
     console.log("pipeline", stats);
     expect(stats.count).toBeGreaterThan(1000);
+    // Older certificates can only match very recent permits, so they stay out of the durations.
+    const from = DURATIONS_FROM.split(".").reverse().join("");
+    expect(pipelineMatches().every((m) => m.certificate.date.split(".").reverse().join("") >= from)).toBe(true);
     const sample = pipelineMatches()[0];
     expect(parcelHistory(sample.certificate).length).toBeGreaterThan(1);
   });
