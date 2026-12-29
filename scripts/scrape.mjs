@@ -6,11 +6,13 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const BASE_URL = "https://nag.sofia.bg";
 const PAGE_SIZE = 50;
-const MAX_PAGES = 400; // 20 000 records: enough for a full run back to 2021
+const MAX_PAGES = 400; // safety stop; a run normally ends at the first page older than its period
+const PAGE_PAUSE_MS = 250;
 const SEARCH_QUERY_REGEX = /searchQueryId=([a-f0-9-]+)/;
 const DATA_DIR = resolve(__dirname, "..", "data");
-const USER_AGENT =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+// Says who is asking. The municipality's firewall stops programs that pretend to be a browser,
+// and НАГ can see who to contact or refuse.
+export const USER_AGENT = "akt16.org register sync (+https://akt16.org/)";
 
 export const REGISTERS = {
   act16: {
@@ -30,6 +32,8 @@ export const REGISTERS = {
     readPath: "/RegisterBuildingPermitsPortal/Read",
     outputFile: "permits.json",
     dataKey: "permits",
+    // The районs publish permits late: a quarter of the new ones are over 90 days old, some almost two years.
+    minDaysBack: 730,
   },
 };
 
@@ -44,9 +48,9 @@ function buildDateRange(daysBack = 90) {
   return { from: fmt(from), to: fmt(to) };
 }
 
-/** The firewall of the municipality answers 200 with this page instead of the register. */
+/** The firewall of the municipality answers 200 with a refusal or a captcha instead of the register. */
 export function isBlockedPage(html) {
-  return /страница е блокирана|URL бе блокиран/i.test(html);
+  return /страница е блокирана|URL бе блокиран|проверка за сигурност|не сте робот/i.test(html);
 }
 
 async function initSession(register) {
@@ -60,7 +64,7 @@ async function initSession(register) {
   if (!match) {
     if (isBlockedPage(html)) {
       throw new Error(
-        `НАГ отказва достъп до ${register.label}: вместо регистъра връща страница „Търсената страница е блокирана“. ` +
+        `НАГ отказва достъп до ${register.label}: вместо регистъра връща отказ или проверка „не сте робот“. ` +
           "Данните в сайта остават от последното успешно събиране. Достъпът се урежда с НАГ, не с нов опит."
       );
     }
@@ -201,7 +205,8 @@ export function parseDate(dateStr) {
   return new Date(+year, +month - 1, +day);
 }
 
-export async function scrapeRegister(register, daysBack = 90) {
+export async function scrapeRegister(register, requestedDays = 90) {
+  const daysBack = Math.max(requestedDays, register.minDaysBack ?? 0);
   console.log(`\n--- Scraping: ${register.label} (last ${daysBack} days) ---`);
 
   const dateRange = buildDateRange(daysBack);
@@ -213,6 +218,8 @@ export async function scrapeRegister(register, daysBack = 90) {
   await submitSearch(register, searchQueryId, cookieHeader, dateRange);
   console.log("Search submitted");
 
+  // The permits register ignores the dates in the search and returns everything, newest first.
+  const cutoff = parseDate(dateRange.from).getTime();
   const allRecords = [];
   let page = 1;
   let total = 0;
@@ -223,15 +230,17 @@ export async function scrapeRegister(register, daysBack = 90) {
 
     if (!result.Data?.length) break;
 
-    const normalized = result.Data.map(normalizeRecord);
-    allRecords.push(...normalized);
+    const inPeriod = result.Data.map(normalizeRecord).filter((r) => !(parseDate(r.date).getTime() < cutoff));
+    if (!inPeriod.length) break;
+    allRecords.push(...inPeriod);
 
     console.log(
       `Page ${page}: ${result.Data.length} records (${allRecords.length}/${total})`
     );
 
-    if (allRecords.length >= total) break;
+    if (page * PAGE_SIZE >= total) break;
     page++;
+    await new Promise((done) => setTimeout(done, PAGE_PAUSE_MS));
   }
 
   console.log(`Scraped ${allRecords.length} records for ${register.label}`);
@@ -241,13 +250,19 @@ export async function scrapeRegister(register, daysBack = 90) {
 export const CHANGES_FILE = "changes.json";
 export const CHANGES_KEEP_DAYS = 60;
 
-/** Documents older than this are archive backfill: they get a page but no "new document" email. */
-export const CHANGES_MAX_AGE_DAYS = 90;
+/** Permits can be published almost two years late and are still news. Anything older is archive backfill. */
+export const CHANGES_MAX_AGE_DAYS = 730;
+/** Permits with their own `slug` were dropped by earlier runs, so an older one is a recovery, not news. */
+export const RECOVERED_MAX_AGE_DAYS = 90;
 
-/** Slugs of the added records that were issued recently enough to announce by email. */
-export function announceable(added, now = new Date(), maxAgeDays = CHANGES_MAX_AGE_DAYS) {
-  const cutoff = now.getTime() - (maxAgeDays + 1) * 86400000;
-  return added.filter((r) => parseDate(r.date).getTime() >= cutoff).map(recordSlug);
+/** Slugs of the added records to announce by email. */
+export function announceable(added, now = new Date()) {
+  return added
+    .filter((r) => {
+      const maxAge = r.slug ? RECOVERED_MAX_AGE_DAYS : CHANGES_MAX_AGE_DAYS;
+      return parseDate(r.date).getTime() >= now.getTime() - (maxAge + 1) * 86400000;
+    })
+    .map(recordSlug);
 }
 
 /**
