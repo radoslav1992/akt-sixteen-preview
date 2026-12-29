@@ -6,7 +6,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const BASE_URL = "https://nag.sofia.bg";
 const PAGE_SIZE = 50;
-const MAX_PAGES = 200;
+const MAX_PAGES = 400; // 20 000 records: enough for a full run back to 2021
 const SEARCH_QUERY_REGEX = /searchQueryId=([a-f0-9-]+)/;
 const DATA_DIR = resolve(__dirname, "..", "data");
 const USER_AGENT =
