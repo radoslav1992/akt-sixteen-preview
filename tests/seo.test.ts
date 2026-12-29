@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { breadcrumbs, canonicalUrl, jsonLd } from "../src/lib/seo";
+import { inPlace } from "../src/lib/format";
 
 describe("search metadata", () => {
   it("consolidates query strings and slash variants on the HTTPS page", () => {
@@ -57,6 +58,20 @@ describe("Act 16 explainer titles", () => {
     const home = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
     expect(home).toMatch(/title="Акт 16 — /);
     expect(home).toMatch(/<h1>Акт 16 — /);
+  });
+});
+
+describe("neighbourhood pages", () => {
+  it("answers „квартали в София“ in the title and H1 of the list", () => {
+    const list = readFileSync(new URL("../src/pages/neighborhood/index.astro", import.meta.url), "utf8");
+    expect(list).toMatch(/title=\{`Квартали в София: /);
+    expect(list).toMatch(/<h1>Квартали в София/);
+  });
+
+  it("doubles the preposition before в and ф", () => {
+    expect(["Витоша", "Връбница", "Филиповци", "Лозенец", "с. Владая"].map(inPlace)).toEqual([
+      "във Витоша", "във Връбница", "във Филиповци", "в Лозенец", "в с. Владая",
+    ]);
   });
 });
 

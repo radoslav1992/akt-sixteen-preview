@@ -34,7 +34,7 @@ for (const [id, key] of [['act16', 'certificates'], ['permits', 'permits']]) {
     if (page > 1) assert.equal(archive('a[rel=prev]').attr('href'), `/register/${id}/archive/${page - 1}/`);
   }
   for (const r of records) {
-    const slug = `${r.number}-${r.date.replace(/\./g, '')}`;
+    const slug = r.slug ?? `${r.number}-${r.date.replace(/\./g, '')}`;
     const path = `/register/${id}/${slug}/`;
     recordSlugs[id].add(slug);
     assert(archiveLinks.has(path), `Archive missing ${path}`);

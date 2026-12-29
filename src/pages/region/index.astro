@@ -54,7 +54,7 @@ const max = Math.max(...regions.map((r) => r.act16 + r.permits));
         <span class="eyebrow">Квартали и села</span>
         <h2>Най-активни квартали</h2>
       </div>
-      <a class="section-head__link" href="/neighborhood/">Всички квартали</a>
+      <a class="section-head__link" href="/neighborhood/">Всички квартали в София</a>
     </div>
     <div class="chip-row">
       {neighborhoods.slice(0, 60).map((n) => <a class="chip" href={`/neighborhood/${n.slug}/`}>{neighborhoodLabel(n)} <span class="chip__count">{n.total}</span></a>)}

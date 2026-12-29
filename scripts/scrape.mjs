@@ -44,6 +44,11 @@ function buildDateRange(daysBack = 90) {
   return { from: fmt(from), to: fmt(to) };
 }
 
+/** The firewall of the municipality answers 200 with this page instead of the register. */
+export function isBlockedPage(html) {
+  return /страница е блокирана|URL бе блокиран/i.test(html);
+}
+
 async function initSession(register) {
   const res = await fetch(`${BASE_URL}${register.pagePath}`, {
     headers: { "User-Agent": USER_AGENT },
@@ -53,6 +58,12 @@ async function initSession(register) {
   const match = html.match(SEARCH_QUERY_REGEX);
 
   if (!match) {
+    if (isBlockedPage(html)) {
+      throw new Error(
+        `НАГ отказва достъп до ${register.label}: вместо регистъра връща страница „Търсената страница е блокирана“. ` +
+          "Данните в сайта остават от последното успешно събиране. Достъпът се урежда с НАГ, не с нов опит."
+      );
+    }
     throw new Error(
       `Could not extract searchQueryId from ${register.label}`
     );
@@ -145,21 +156,44 @@ function loadExisting(outputFile) {
   }
 }
 
-function mergeAndDeduplicate(existing, incoming) {
-  const seen = new Set(existing.map((c) => `${c.number}/${c.date}`));
-  const merged = [...existing];
+/**
+ * URL slug of a document. Every район numbers its own permits, so two documents can share
+ * number and date; the later one carries its own `slug` (`14-03122026-2`).
+ */
+export function recordSlug(record) {
+  return record.slug ?? `${record.number}-${record.date.replace(/\./g, "")}`;
+}
 
-  for (const record of incoming) {
+/** Same number and date in the same район. A row without a район matches any. */
+function isSameDocument(a, b) {
+  return !a.region || !b.region || a.region === b.region;
+}
+
+/**
+ * Adds the records of `incoming` that are not in `existing` yet, newest first. Existing
+ * records keep their slug, so published URLs never change.
+ */
+export function mergeRecords(existing, incoming) {
+  const byNumber = new Map();
+  const put = (record) => {
     const key = `${record.number}/${record.date}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      merged.push(record);
-    }
+    byNumber.set(key, [...(byNumber.get(key) ?? []), record]);
+  };
+  existing.forEach(put);
+
+  const added = [];
+  for (const record of incoming) {
+    const twins = byNumber.get(`${record.number}/${record.date}`) ?? [];
+    if (twins.some((t) => isSameDocument(t, record))) continue;
+    const fresh = twins.length ? { ...record, slug: `${recordSlug(record)}-${twins.length + 1}` } : record;
+    put(fresh);
+    added.push(fresh);
   }
 
-  return merged.sort(
+  const merged = [...existing, ...added].sort(
     (a, b) => parseDate(b.date).getTime() - parseDate(a.date).getTime()
   );
+  return { merged, added };
 }
 
 export function parseDate(dateStr) {
@@ -207,22 +241,13 @@ export async function scrapeRegister(register, daysBack = 90) {
 export const CHANGES_FILE = "changes.json";
 export const CHANGES_KEEP_DAYS = 60;
 
-export function recordSlug(record) {
-  return `${record.number}-${record.date.replace(/\./g, "")}`;
-}
+/** Documents older than this are archive backfill: they get a page but no "new document" email. */
+export const CHANGES_MAX_AGE_DAYS = 90;
 
-/** Records in `incoming` that are not yet in `existing` (same number + date). */
-export function findAdded(existing, incoming) {
-  const seen = new Set(existing.map((c) => `${c.number}/${c.date}`));
-  const added = [];
-  for (const record of incoming) {
-    const key = `${record.number}/${record.date}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      added.push(record);
-    }
-  }
-  return added;
+/** Slugs of the added records that were issued recently enough to announce by email. */
+export function announceable(added, now = new Date(), maxAgeDays = CHANGES_MAX_AGE_DAYS) {
+  const cutoff = now.getTime() - (maxAgeDays + 1) * 86400000;
+  return added.filter((r) => parseDate(r.date).getTime() >= cutoff).map(recordSlug);
 }
 
 /**
@@ -264,9 +289,9 @@ export async function scrapeAndSave(registerIds = ["act16", "permits"], daysBack
 
     const incoming = await scrapeRegister(register, daysBack);
     const existing = loadExisting(register.outputFile);
-    const merged = mergeAndDeduplicate(existing, incoming);
+    const { merged, added: fresh } = mergeRecords(existing, incoming);
     // An empty register means a first run: everything would look new, so nothing is logged.
-    if (existing.length > 0) added[id] = findAdded(existing, incoming).map(recordSlug);
+    if (existing.length > 0) added[id] = announceable(fresh);
 
     const output = {
       lastUpdated: new Date().toISOString(),

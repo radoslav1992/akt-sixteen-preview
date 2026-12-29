@@ -60,6 +60,15 @@ Copy rules: alerts are a daily digest (never "instant"); a document without a ca
 
 `check-seo.mjs` checks the button text and hint on district, neighbourhood and company pages, the explainer, and `/business/` (title ≤ 60, description 120–155, sitemap, form fields, footer and `/data/` links, privacy section). `check-worker.mjs` checks the document page button and the form endpoint with requests that store nothing.
 
+## December 2026 — decisions from Search Console (to 22 Dec 2026)
+
+| Signal | Decision |
+| --- | --- |
+| `/neighborhood/`: 4,794 impressions, 0.8% CTR, position 7.2. The queries are „квартали в софия“, „квартали софия“, „софия квартали“ | The page now leads with the list people want: title and H1 „Квартали в София“, all places by район in alphabetical order with links to jump to a район. Building activity comes after the list. |
+| „акт 16 какво означава“: 492 impressions, 1.6% CTR | The search title says what the guide adds (who issues it, how to check it) instead of giving the whole answer. |
+| „разрешение за строеж“: 792 impressions, 0.6% CTR | The search title names validity and issuer, which the query is about, next to the check in София. |
+| Copy | Before names in в and ф the preposition is „във“ (`inPlace()` in `src/lib/format.ts`). |
+
 ## Deployment and Search Console
 
 0. D1 migrations are not applied by the deploy (the Cloudflare build runs `npm run build` and `wrangler deploy` only). Apply a new migration by hand first: `npx wrangler d1 migrations apply akt16 --remote`.

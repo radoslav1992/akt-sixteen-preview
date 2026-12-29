@@ -173,10 +173,17 @@ describe("searchQueryId extraction", () => {
 
 describe("change log for email alerts", () => {
   it("finds records that are new by number and date", async () => {
-    const { findAdded } = await import("../scripts/scrape.mjs");
+    const { mergeRecords } = await import("../scripts/scrape.mjs");
     const existing = [{ number: "1", date: "01.10.2026" }, { number: "2", date: "02.10.2026" }];
     const incoming = [{ number: "2", date: "02.10.2026" }, { number: "3", date: "03.10.2026" }, { number: "1", date: "05.10.2026" }];
-    expect(findAdded(existing, incoming).map((r) => `${r.number}/${r.date}`)).toEqual(["3/03.10.2026", "1/05.10.2026"]);
+    expect(mergeRecords(existing, incoming).added.map((r) => `${r.number}/${r.date}`)).toEqual(["3/03.10.2026", "1/05.10.2026"]);
+  });
+
+  it("leaves documents from an archive backfill out of the emails", async () => {
+    const { announceable } = await import("../scripts/scrape.mjs");
+    const now = new Date("2026-12-29T08:00:00Z");
+    const added = [{ number: "7", date: "20.12.2026" }, { number: "14", date: "01.12.2026", slug: "14-01122026-2" }, { number: "9", date: "03.05.2023" }];
+    expect(announceable(added, now)).toEqual(["7-20122026", "14-01122026-2"]);
   });
 
   it("appends runs with additions and prunes old entries", async () => {
@@ -187,5 +194,44 @@ describe("change log for email alerts", () => {
     expect(next.entries.map((e) => e.at)).toEqual(["2026-10-15T08:00:00Z", "2026-10-16T08:05:00.000Z"]);
     expect(next.entries[1]).toMatchObject({ act16: ["9-15102026"], permits: [] });
     expect(appendChanges(next, { act16: [] }, now).entries).toHaveLength(2);
+  });
+});
+
+describe("permits with the same number and date", () => {
+  const doc = (region, extra = {}) => ({ number: "14", date: "03.12.2026", region, object: region, ...extra });
+
+  it("keeps the permits of different районs and gives the later one its own address", async () => {
+    const { mergeRecords, recordSlug } = await import("../scripts/scrape.mjs");
+    const { merged, added } = mergeRecords([doc("Изгрев")], [doc("Люлин"), doc("Изгрев"), doc("Младост")]);
+    expect(added.map((r) => r.region)).toEqual(["Люлин", "Младост"]);
+    expect(Object.fromEntries(merged.map((r) => [r.region, recordSlug(r)]))).toEqual({
+      "Изгрев": "14-03122026", "Люлин": "14-03122026-2", "Младост": "14-03122026-3",
+    });
+  });
+
+  it("does not add the same permit again on the next run", async () => {
+    const { mergeRecords } = await import("../scripts/scrape.mjs");
+    const incoming = [doc("Люлин"), doc("Изгрев")];
+    const first = mergeRecords([doc("Изгрев")], incoming).merged;
+    const second = mergeRecords(first, incoming);
+    expect(second.added).toEqual([]);
+    expect(second.merged).toEqual(first);
+    expect(mergeRecords([doc("")], [doc("Люлин")]).added).toEqual([]);
+  });
+
+  it("uses the same address on the site, the map and in the register list", async () => {
+    const { recordKey } = await import("../scripts/geo-lib.mjs");
+    const { recordSlug } = await import("../src/lib/data.ts");
+    const twin = doc("Люлин", { slug: "14-03122026-2" });
+    expect(recordSlug(twin)).toBe("14-03122026-2");
+    expect(recordKey("permits", twin)).toBe("permits:14-03122026-2");
+  });
+});
+
+describe("blocked source", () => {
+  it("recognises the firewall page of the municipality", async () => {
+    const { isBlockedPage } = await import("../scripts/scrape.mjs");
+    expect(isBlockedPage("<title>Търсената страница е блокирана</title>")).toBe(true);
+    expect(isBlockedPage('<form action="/Search?searchQueryId=abc-123-def">')).toBe(false);
   });
 });

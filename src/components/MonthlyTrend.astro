@@ -20,7 +20,7 @@ const step = Math.max(1, Math.ceil(months.length / 8));
   <div class="chart-legend">
     {series.map((s) => <span><i style={`background:var(--mark-${s.id})`}></i>{s.label}</span>)}
   </div>
-  <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption}>
+  <svg class="chart chart--months" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption}>
     {ticks.map((t) => (
       <g>
         <line class="chart__grid" x1={left} x2={left + plotW} y1={y(t)} y2={y(t)} />
@@ -35,7 +35,7 @@ const step = Math.max(1, Math.ceil(months.length / 8));
         <g>
           <polyline points={pts.join(" ")} fill="none" stroke={`var(--mark-${s.id})`} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
           <circle cx={x(months.length - 1)} cy={y(last)} r="4" fill={`var(--mark-${s.id})`} stroke="var(--surface)" stroke-width="2" />
-          <text class="chart__value" x={x(months.length - 1) + 8} y={y(last) + 4}>{s.short ?? s.label} {fmtNumber(last)}</text>
+          <text class="chart__value" x={x(months.length - 1) + 8} y={y(last) + 4}><tspan class="chart__series">{s.short ?? s.label} </tspan>{fmtNumber(last)}</text>
         </g>
       );
     })}
@@ -52,11 +52,13 @@ const step = Math.max(1, Math.ceil(months.length / 8));
     ))}
     <line class="chart__crosshair" x1="0" x2="0" y1={top} y2={top + plotH} stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity="0" />
   </svg>
-  <table class="sr-only">
-    <caption>{caption}</caption>
-    <thead><tr><th>Месец</th>{series.map((s) => <th>{s.label}</th>)}</tr></thead>
-    <tbody>{months.map((m) => <tr><td>{longLabel(m)}</td>{series.map((s) => <td>{s.values.get(m) ?? 0}</td>)}</tr>)}</tbody>
-  </table>
+  <div class="sr-only">
+    <table>
+      <caption>{caption}</caption>
+      <thead><tr><th>Месец</th>{series.map((s) => <th>{s.label}</th>)}</tr></thead>
+      <tbody>{months.map((m) => <tr><td>{longLabel(m)}</td>{series.map((s) => <td>{s.values.get(m) ?? 0}</td>)}</tr>)}</tbody>
+    </table>
+  </div>
 </figure>
 
 <script>

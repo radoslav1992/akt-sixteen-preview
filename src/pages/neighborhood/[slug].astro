@@ -13,7 +13,7 @@ import { getListedNeighborhoods, neighborhoodLabel, type NeighborhoodSummary } f
 import { classify, BUILDING_TYPES } from "../../lib/classify";
 import { companiesInRecord, isCompanyPathIndexable, getCompanyIndex } from "../../lib/companies";
 import { byYear, countBy, sortByDateDesc } from "../../lib/stats";
-import { fmtNumber, dateKey } from "../../lib/format";
+import { fmtNumber, dateKey, inPlace } from "../../lib/format";
 
 export function getStaticPaths() {
   const all = getListedNeighborhoods();
@@ -38,7 +38,7 @@ const topCompanies = [...companyCounts.entries()].sort((a, b) => b[1] - a[1]).sl
 
 const isVillage = hood.kind === "с." || hood.kind === "гр.";
 const title = `${isVillage ? label : hood.name}${region && !isVillage ? `, ${region}` : ""} — Акт 16 и разрешения за строеж`;
-const description = `Ново строителство в ${label}${region ? ` (район ${region})` : ""}, София: ${fmtNumber(act16.length)} удостоверения Акт 16 и ${fmtNumber(permits.length)} разрешения за строеж по данни от НАГ, с последните сгради и инвеститори.`;
+const description = `Ново строителство ${inPlace(label)}${region ? ` (район ${region})` : ""}, София: ${fmtNumber(act16.length)} удостоверения Акт 16 и ${fmtNumber(permits.length)} разрешения за строеж по данни от НАГ, с последните сгради и инвеститори.`;
 const place = {
   "@context": "https://schema.org",
   "@type": "Place",
@@ -64,7 +64,7 @@ const place = {
     <p class="page-head__lead">{fmtNumber(hood.total)} документа в регистрите на НАГ: {fmtNumber(act16.length)} удостоверения за въвеждане в експлоатация и {fmtNumber(permits.length)} разрешения за строеж{multiNew.length ? `, включително нови многофамилни жилищни сгради` : ""}.</p>
     <div class="page-head__actions">
       <FollowButton kind="neighborhood" itemKey={hood.slug} label={label} url={`/neighborhood/${hood.slug}/`} />
-      <a class="btn btn--ghost btn--sm" href={`/check/?q=${encodeURIComponent(hood.name)}`}><Icon name="search" size={16} /> Проверка в {hood.name}</a>
+      <a class="btn btn--ghost btn--sm" href={`/check/?q=${encodeURIComponent(hood.name)}`}><Icon name="search" size={16} /> Проверка {inPlace(hood.name)}</a>
       {region && <a class="btn btn--ghost btn--sm" href={`/region/${slugifyRegion(region)}/`}>Район {region}</a>}
     </div>
   </header>
@@ -78,7 +78,7 @@ const place = {
 
   {multiNew.length > 0 && (
     <section class="section">
-      <div class="section-head"><h2>Нови жилищни сгради с Акт 16 в {label}</h2></div>
+      <div class="section-head"><h2>Нови жилищни сгради с Акт 16 {inPlace(label)}</h2></div>
       <div class="grid-auto">{multiNew.map((r) => <RecordCard registerId="act16" record={r} />)}</div>
     </section>
   )}
@@ -86,7 +86,7 @@ const place = {
   <section class="section grid-2">
     <div class="card">
       <h2 class="card-title">По години</h2>
-      <YearBars caption={`Документи по години в ${label}`} series={[
+      <YearBars caption={`Документи по години ${inPlace(label)}`} series={[
         { id: "permits", label: "Разрешения за строеж", values: byYear(permits) },
         { id: "act16", label: "Акт 16", values: byYear(act16) },
       ]} />
@@ -104,14 +104,14 @@ const place = {
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>Всички документи в {label}</h2></div>
+    <div class="section-head"><h2>Всички документи {inPlace(label)}</h2></div>
     <ul class="doc-list">{all.slice(0, 120).map((d) => <DocRow registerId={d.registerId} record={d.record} showRegion={false} showParty />)}</ul>
     {all.length > 120 && <p class="more-note">Показани са последните 120 от {fmtNumber(all.length)} документа. Пълен списък: <a href={`/check/?q=${encodeURIComponent(hood.name)}`}>търсене</a>{region && <> или <a href={`/region/${slugifyRegion(region)}/act16/`}>всички в район {region}</a></>}.</p>}
   </section>
 
   {siblings.length > 0 && (
     <section class="section">
-      <h2 class="card-title">Други квартали{region ? ` в ${region}` : ""}</h2>
+      <h2 class="card-title">Други квартали{region ? ` ${inPlace(region)}` : ""}</h2>
       <div class="chip-row">{siblings.map((s) => <a class="chip" href={`/neighborhood/${s.slug}/`}>{neighborhoodLabel(s)} <span class="chip__count">{s.total}</span></a>)}</div>
     </section>
   )}

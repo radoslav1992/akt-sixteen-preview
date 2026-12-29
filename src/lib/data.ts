@@ -14,6 +14,8 @@ export interface Record {
   object: string;
   region: string;
   scope: string;
+  /** Set by the scraper only when another район issued a document with the same number and date. */
+  slug?: string;
 }
 
 export type RegisterId = "act16" | "permits";
@@ -142,7 +144,7 @@ export function slugifyRegion(name: string): string {
 }
 
 export function recordSlug(r: Record): string {
-  return `${r.number}-${r.date.replace(/\./g, "")}`;
+  return r.slug ?? `${r.number}-${r.date.replace(/\./g, "")}`;
 }
 
 export function recordUrl(registerId: RegisterId, r: Record): string {
