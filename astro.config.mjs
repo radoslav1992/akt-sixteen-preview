@@ -7,6 +7,7 @@ import cloudflare from '@astrojs/cloudflare';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
+import { recordSlug } from './scripts/scrape.mjs';
 
 // The sitemap uses the same indexing rule as the page heads (src/lib/sitemap.ts → companies.ts).
 // Vite loads the TypeScript module so it reads data/*.json exactly as the pages do.
@@ -18,7 +19,7 @@ const recordDates = new Map();
 const recordPages = [['act16', 'certificates'], ['permits', 'permits']].flatMap(([id, key]) => {
   const data = JSON.parse(readFileSync(new URL(`./data/${key}.json`, import.meta.url), 'utf8'));
   return data[key].map((record) => {
-    const url = `https://akt16.org/register/${id}/${record.number}-${record.date.replace(/\./g, '')}/`;
+    const url = `https://akt16.org/register/${id}/${recordSlug(record)}/`;
     const [d, m, y] = record.date.split('.');
     recordDates.set(url, `${y}-${m}-${d}`);
     return url;
