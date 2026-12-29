@@ -38,7 +38,7 @@ const MAX_LOCALITY_QUERIES = 3;
 
 /** `${registerId}:${number}-${date without dots}`, e.g. `permits:21-29092026`. */
 export function recordKey(registerId, record) {
-  return `${registerId}:${record?.number ?? ""}-${String(record?.date ?? "").replace(/\./g, "")}`;
+  return `${registerId}:${record?.slug ?? `${record?.number ?? ""}-${String(record?.date ?? "").replace(/\./g, "")}`}`;
 }
 
 export function inSofiaBBox(lat, lng) {

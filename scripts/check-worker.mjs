@@ -24,7 +24,7 @@ for (const [id, key] of [['act16', 'certificates'], ['permits', 'permits']]) {
   assert.equal(legacy.status, 301);
   assert.match(legacy.headers.get('location'), new RegExp(`/region/[a-z-]+/${id}/$`));
 
-  const slug = `${records[0].number}-${records[0].date.replace(/\./g, '')}`;
+  const slug = records[0].slug ?? `${records[0].number}-${records[0].date.replace(/\./g, '')}`;
   const doc = await get(`/register/${id}/${slug}/`);
   assert.equal(doc.status, 200);
   const d = load(await doc.text());

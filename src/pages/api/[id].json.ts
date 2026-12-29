@@ -1,5 +1,5 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { getRecords, extractCadastreIds, type RegisterId, type Record } from "../../lib/data";
+import { getRecords, extractCadastreIds, recordSlug, type RegisterId, type Record } from "../../lib/data";
 import { classify } from "../../lib/classify";
 import { neighborhoodOf } from "../../lib/places";
 
@@ -21,7 +21,7 @@ function toClientRecord(r: Record, registerId: RegisterId) {
     r: r.region,
     m: truncate(meta, MAX_META_LEN),
     s: truncate(r.scope, MAX_SCOPE_LEN),
-    k: `${r.number}-${r.date.replace(/\./g, "")}`,
+    k: recordSlug(r),
     t: classify(r),
     c: extractCadastreIds(r.scope).join(" "),
     h: hood ? hood.name : "",

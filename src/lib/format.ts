@@ -18,6 +18,11 @@ export function slugify(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/** „в Лозенец“, but „във Витоша“: the preposition doubles before в and ф. */
+export function inPlace(name: string): string {
+  return `${/^[вф]/i.test(name) ? "във" : "в"} ${name}`;
+}
+
 export const MONTHS = ["януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
 export const MONTHS_SHORT = ["яну", "фев", "мар", "апр", "май", "юни", "юли", "авг", "сеп", "окт", "ное", "дек"];
 

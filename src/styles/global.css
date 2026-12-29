@@ -224,7 +224,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-co
 .btn--ghost:hover { border-color: var(--ink); color: var(--ink); }
 .panel-dark .btn--ghost { color: #fff; border-color: rgba(255, 255, 255, 0.25); }
 .panel-dark .btn--ghost:hover { border-color: var(--yellow); color: var(--yellow); }
-.btn--sm { min-height: 36px; padding: 0 0.8rem; font-size: 0.88rem; border-radius: var(--radius-sm); }
+.btn--sm { min-height: 36px; padding: 0.3rem 0.8rem; font-size: 0.88rem; line-height: 1.2; border-radius: var(--radius-sm); white-space: normal; text-align: center; }
 .btn[disabled] { opacity: 0.5; cursor: default; }
 
 /* ---------- Badges, chips & stamps ---------- */
@@ -367,7 +367,7 @@ a.doc-row:hover { border-color: var(--line-strong); box-shadow: var(--shadow); c
 .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0.9rem; }
 .grid-2 { display: grid; gap: 1rem; }
 @media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; } }
-.layout-aside { display: grid; gap: 1.5rem; }
+.layout-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 @media (min-width: 1000px) { .layout-aside { grid-template-columns: minmax(0, 1fr) 340px; gap: 2rem; align-items: start; } }
 
 /* ---------- Bars ---------- */
@@ -436,6 +436,12 @@ a.bar-list__row:hover .bar-list__label { color: var(--blue); }
 .chart { width: 100%; height: auto; overflow: visible; }
 .chart text { font-family: var(--font-sans); fill: var(--muted); font-size: 11px; }
 .chart .chart__value { fill: var(--ink); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+/* The SVG shrinks to half its size on phones, so its labels are drawn larger there. */
+@media (max-width: 640px) {
+  .chart text, .chart .chart__value { font-size: 20px; }
+  .chart--months text, .chart--months .chart__value { font-size: 17px; }
+  .chart__series { display: none; }
+}
 .chart .chart__grid { stroke: var(--line); stroke-width: 1; }
 .chart .chart__axis { stroke: var(--line-strong); stroke-width: 1; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.85rem; color: var(--ink-2); margin-bottom: 0.6rem; }
