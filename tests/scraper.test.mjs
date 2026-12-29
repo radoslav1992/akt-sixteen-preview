@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -179,11 +179,17 @@ describe("change log for email alerts", () => {
     expect(mergeRecords(existing, incoming).added.map((r) => `${r.number}/${r.date}`)).toEqual(["3/03.10.2026", "1/05.10.2026"]);
   });
 
-  it("leaves documents from an archive backfill out of the emails", async () => {
+  it("announces permits that were published late, but not archive backfill or old recovered permits", async () => {
     const { announceable } = await import("../scripts/scrape.mjs");
     const now = new Date("2026-12-29T08:00:00Z");
-    const added = [{ number: "7", date: "20.12.2026" }, { number: "14", date: "01.12.2026", slug: "14-01122026-2" }, { number: "9", date: "03.05.2023" }];
-    expect(announceable(added, now)).toEqual(["7-20122026", "14-01122026-2"]);
+    const added = [
+      { number: "7", date: "20.12.2026" },
+      { number: "8", date: "15.01.2026" }, // published 11 months late
+      { number: "14", date: "01.12.2026", slug: "14-01122026-2" },
+      { number: "15", date: "01.03.2026", slug: "15-01032026-2" }, // dropped by earlier runs
+      { number: "9", date: "03.05.2023" },
+    ];
+    expect(announceable(added, now)).toEqual(["7-20122026", "8-15012026", "14-01122026-2"]);
   });
 
   it("appends runs with additions and prunes old entries", async () => {
@@ -229,9 +235,39 @@ describe("permits with the same number and date", () => {
 });
 
 describe("blocked source", () => {
+  it("says who is asking instead of posing as a browser", async () => {
+    const { USER_AGENT } = await import("../scripts/scrape.mjs");
+    expect(USER_AGENT).toMatch(/^akt16\.org /);
+    expect(USER_AGENT).not.toMatch(/Mozilla|Chrome|Safari/);
+  });
+
   it("recognises the firewall page of the municipality", async () => {
     const { isBlockedPage } = await import("../scripts/scrape.mjs");
     expect(isBlockedPage("<title>Търсената страница е блокирана</title>")).toBe(true);
+    expect(isBlockedPage("<title>Столична община — проверка за сигурност.</title>")).toBe(true);
     expect(isBlockedPage('<form action="/Search?searchQueryId=abc-123-def">')).toBe(false);
+  });
+});
+
+describe("reading a register that ignores the date filter", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stops at the first page that is older than the period", async () => {
+    const { scrapeRegister, REGISTERS } = await import("../scripts/scrape.mjs");
+    const day = (ago) => {
+      const d = new Date(); d.setDate(d.getDate() - ago);
+      return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+    };
+    const pages = [[1, 40], [600, 800], [900, 950], [1000, 1100]];
+    const read = [];
+    vi.stubGlobal("fetch", async (url) => {
+      const page = new URL(url).searchParams.get("page");
+      if (!page) return new Response("searchQueryId=abc-123");
+      read.push(+page);
+      return Response.json({ Total: 85452, Data: pages[page - 1].map((ago, i) => ({ Number: `${page}${i}/${day(ago)}` })) });
+    });
+    const records = await scrapeRegister(REGISTERS.permits, 90);
+    expect(records.map((r) => r.number)).toEqual(["10", "11", "20"]);
+    expect(read).toEqual([1, 2, 3]);
   });
 });
